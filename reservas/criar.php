@@ -9,27 +9,32 @@ if (!isset($_SESSION['usuario_id'])) {
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../livros/listar.php');
+    exit;
+}
 
-    $usuario_id = $_SESSION['usuario_id'];
-    $livro_id = filter_input(INPUT_POST, 'livro_id', FILTER_VALIDATE_INT);
+$usuario_id = (int) $_SESSION['usuario_id'];
+$livro_id = filter_input(INPUT_POST, 'livro_id', FILTER_VALIDATE_INT);
 
-    if (!$livro_id || $livro_id <= 0) {
-        $_SESSION['mensagem'] = 'Livro inválido.';
-        $_SESSION['tipo_mensagem'] = 'error';
-        header('Location: ../livros/listar.php');
-        exit;
-    }
+if (!$livro_id || $livro_id <= 0) {
+    $_SESSION['mensagem'] = 'Livro inválido.';
+    $_SESSION['tipo_mensagem'] = 'error';
+    header('Location: ../livros/listar.php');
+    exit;
+}
 
-    // Verifica se o livro existe e possui exemplares
-    $sql = "SELECT quantidade FROM livros WHERE id = ?";
+// Inicia uma transação
+mysqli_begin_transaction($conexao);
+
+try {
+
+    // Bloqueia o registro do livro durante a operação
+    $sql = "SELECT quantidade FROM livros WHERE id = ? FOR UPDATE";
     $stmt = mysqli_prepare($conexao, $sql);
 
     if (!$stmt) {
-        $_SESSION['mensagem'] = 'Não foi possível consultar o livro.';
-        $_SESSION['tipo_mensagem'] = 'error';
-        header('Location: ../livros/listar.php');
-        exit;
+        throw new Exception('Erro ao consultar o livro.');
     }
 
     mysqli_stmt_bind_param($stmt, 'i', $livro_id);
@@ -41,49 +46,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     mysqli_stmt_close($stmt);
 
     if (!$livro) {
-        $_SESSION['mensagem'] = 'Livro não encontrado.';
-        $_SESSION['tipo_mensagem'] = 'error';
-
-    } elseif ((int) $livro['quantidade'] <= 0) {
-        $_SESSION['mensagem'] = 'Esse livro não possui exemplares disponíveis.';
-        $_SESSION['tipo_mensagem'] = 'error';
-
-    } else {
-
-        // Registra a reserva
-        $sql = "INSERT INTO reservas (usuario_id, livro_id)
-                VALUES (?, ?)";
-
-        $stmt = mysqli_prepare($conexao, $sql);
-
-        if ($stmt) {
-            mysqli_stmt_bind_param(
-                $stmt,
-                'ii',
-                $usuario_id,
-                $livro_id
-            );
-
-            if (mysqli_stmt_execute($stmt)) {
-                $_SESSION['mensagem'] = 'Reserva realizada com sucesso!';
-                $_SESSION['tipo_mensagem'] = 'success';
-            } else {
-                $_SESSION['mensagem'] = 'Erro ao realizar reserva.';
-                $_SESSION['tipo_mensagem'] = 'error';
-            }
-
-            mysqli_stmt_close($stmt);
-
-        } else {
-            $_SESSION['mensagem'] = 'Não foi possível preparar a reserva.';
-            $_SESSION['tipo_mensagem'] = 'error';
-        }
+        throw new Exception('Livro não encontrado.');
     }
 
-    header('Location: ../reservas/listar.php');
-    exit;
+    if ((int) $livro['quantidade'] <= 0) {
+        throw new Exception('Esse livro não possui exemplares disponíveis.');
+    }
+
+    // Diminui a quantidade em um exemplar
+    $sql = "UPDATE livros
+            SET quantidade = quantidade - 1
+            WHERE id = ? AND quantidade > 0";
+
+    $stmt = mysqli_prepare($conexao, $sql);
+
+    if (!$stmt) {
+        throw new Exception('Erro ao atualizar o estoque.');
+    }
+
+    mysqli_stmt_bind_param($stmt, 'i', $livro_id);
+    mysqli_stmt_execute($stmt);
+
+    if (mysqli_stmt_affected_rows($stmt) !== 1) {
+        mysqli_stmt_close($stmt);
+        throw new Exception('Não foi possível atualizar a quantidade.');
+    }
+
+    mysqli_stmt_close($stmt);
+
+    // Registra o empréstimo na tabela de reservas
+    $sql = "INSERT INTO reservas (usuario_id, livro_id)
+            VALUES (?, ?)";
+
+    $stmt = mysqli_prepare($conexao, $sql);
+
+    if (!$stmt) {
+        throw new Exception('Erro ao preparar o empréstimo.');
+    }
+
+    mysqli_stmt_bind_param($stmt, 'ii', $usuario_id, $livro_id);
+
+    if (!mysqli_stmt_execute($stmt)) {
+        mysqli_stmt_close($stmt);
+        throw new Exception('Erro ao registrar o empréstimo.');
+    }
+
+    mysqli_stmt_close($stmt);
+
+    // Confirma as duas operações
+    mysqli_commit($conexao);
+
+    $_SESSION['mensagem'] = 'Empréstimo realizado com sucesso!';
+    $_SESSION['tipo_mensagem'] = 'success';
+
+} catch (Exception $e) {
+
+    // Desfaz tudo se alguma etapa falhar
+    mysqli_rollback($conexao);
+
+    $_SESSION['mensagem'] = $e->getMessage();
+    $_SESSION['tipo_mensagem'] = 'error';
 }
 
-header('Location: ../livros/listar.php');
+header('Location: ../reservas/listar.php');
 exit;
 ?>

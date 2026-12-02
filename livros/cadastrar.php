@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/../verifica_admin.php';
 require __DIR__ . '/verifica_login.php';
@@ -13,22 +14,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $categoria = trim($_POST['categoria'] ?? '');
     $quantidade = trim($_POST['quantidade'] ?? '');
 
-    // Verifica os campos obrigatórios
     if ($titulo === '' || $autor === '' || $quantidade === '') {
         $mensagem = 'Preencha título, autor e quantidade.';
     } elseif (!ctype_digit($quantidade)) {
         $mensagem = 'A quantidade deve ser um número inteiro igual ou maior que zero.';
+    } elseif ($ano !== '' && (!ctype_digit($ano) || (int)$ano > 2100)) {
+        $mensagem = 'Informe um ano de publicação válido.';
     } else {
-        // Converte os campos vazios em NULL quando necessário
-        $ano = ($ano === '') ? null : $ano;
+        $ano = ($ano === '') ? null : (int)$ano;
         $editora = ($editora === '') ? null : $editora;
         $categoria = ($categoria === '') ? null : $categoria;
+        $quantidade = (int)$quantidade;
 
-        // Prepara a consulta SQL
         $sql = "INSERT INTO livros (
                     titulo,
-                    autor,
-                    editora,
+                    Autor,
+                    Editora,
                     ano_publicacao,
                     categoria,
                     quantidade
@@ -37,10 +38,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = mysqli_prepare($conexao, $sql);
 
         if (!$stmt) {
-            die('Erro ao preparar SQL: ' . mysqli_error($conexao));
+            error_log('Erro ao preparar cadastro: ' . mysqli_error($conexao));
+            $mensagem = 'Não foi possível cadastrar o livro.';
         } else {
-            $quantidade = (int) $quantidade;
-
             mysqli_stmt_bind_param(
                 $stmt,
                 'sssssi',
@@ -93,17 +93,9 @@ require __DIR__ . '/../cabecalho.php';
             ← Voltar ao acervo
         </a>
     </section>
-    <form method="POST" enctype="multipart/form-data" class="app-form">
-<label for="imagem">Capa do livro</label>
-
-<input
-    type="file"
-    id="imagem"
-    name="imagem"
-    accept="image/jpeg,image/png,image/webp"
->
 
     <section class="panel">
+
         <h2>Cadastrar livro</h2>
 
         <p class="muted">
@@ -208,6 +200,7 @@ require __DIR__ . '/../cabecalho.php';
             </button>
 
         </form>
+
     </section>
 
 </main>

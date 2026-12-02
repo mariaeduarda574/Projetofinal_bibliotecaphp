@@ -55,7 +55,7 @@ $isAdmin = isset($_SESSION['tipo']) && $_SESSION['tipo'] === 'admin';
         <table>
             <thead>
                 <tr>
-                    <th>Capa</th>
+                   
                     <th>Título</th>
                     <th>Autor</th>
                     <th>Editora</th>
@@ -74,22 +74,7 @@ $isAdmin = isset($_SESSION['tipo']) && $_SESSION['tipo'] === 'admin';
 
                         <tr>
 
-                            <td>
-                                <?php
-                                $imagem = $livro['imagem'] ?? '';
-                                $caminhoImagem = __DIR__ . '/../img/livros/' . basename($imagem);
-                                ?>
-
-                                <?php if ($imagem !== '' && is_file($caminhoImagem)) { ?>
-                                    <img
-                                        src="../img/livros/<?php echo rawurlencode(basename($imagem)); ?>"
-                                        alt="Capa de <?php echo htmlspecialchars($livro['titulo']); ?>"
-                                        style="width:65px;height:90px;object-fit:cover;border-radius:6px;"
-                                    >
-                                <?php } else { ?>
-                                    <span class="muted">Sem capa</span>
-                                <?php } ?>
-                            </td>
+                    
 
                             <td class="book-title">
                                 <?php echo htmlspecialchars($livro['titulo']); ?>
@@ -173,7 +158,7 @@ $isAdmin = isset($_SESSION['tipo']) && $_SESSION['tipo'] === 'admin';
                 <?php } else { ?>
 
                     <tr>
-                        <td colspan="8" class="empty-state">
+                        <td colspan="7" class="empty-state">
                             Ainda não há livros cadastrados.
                             Adicione o primeiro título ao acervo!
                         </td>

@@ -22,7 +22,7 @@ $sql = "SELECT
 $stmt = mysqli_prepare($conexao, $sql);
 
 if (!$stmt) {
-    die('Erro ao consultar as reservas.');
+    die('Erro ao consultar os empréstimos.');
 }
 
 mysqli_stmt_bind_param($stmt, 'i', $usuario_id);
@@ -30,7 +30,7 @@ mysqli_stmt_execute($stmt);
 
 $resultado = mysqli_stmt_get_result($stmt);
 
-$titulo_pagina = 'Minhas reservas';
+$titulo_pagina = 'Meus empréstimos';
 
 require __DIR__ . '/../cabecalho.php';
 ?>
@@ -40,8 +40,8 @@ require __DIR__ . '/../cabecalho.php';
     <div class="page-heading">
         <div>
             <span class="eyebrow">BIBLIOTECA AURORA</span>
-            <h1>Minhas <em>reservas</em></h1>
-            <p>Acompanhe os livros que você reservou.</p>
+            <h1>Meus <em>empréstimos</em></h1>
+            <p>Acompanhe os livros que você está utilizando.</p>
         </div>
     </div>
 
@@ -68,9 +68,9 @@ require __DIR__ . '/../cabecalho.php';
                 <thead>
                     <tr>
                         <th>Livro</th>
-                        <th>Data da reserva</th>
+                        <th>Data do empréstimo</th>
                         <th>Status</th>
-                        <th>Remover</th>
+                        <th>Devolver</th>
                     </tr>
                 </thead>
 
@@ -100,7 +100,7 @@ require __DIR__ . '/../cabecalho.php';
                                 <form
                                     action="excluir.php"
                                     method="POST"
-                                    onsubmit="return confirm('Deseja realmente remover esta reserva?');"
+                                    onsubmit="return confirm('Deseja realmente devolver este livro?');"
                                 >
 
                                     <input
@@ -112,10 +112,10 @@ require __DIR__ . '/../cabecalho.php';
                                     <button
                                         type="submit"
                                         class="btn-lixeira"
-                                        title="Remover reserva"
-                                        aria-label="Remover reserva"
+                                        title="Devolver livro"
+                                        aria-label="Devolver livro"
                                     >
-                                        🗑
+                                        Devolver
                                     </button>
 
                                 </form>
@@ -130,7 +130,7 @@ require __DIR__ . '/../cabecalho.php';
         <?php else: ?>
 
             <div class="empty-state">
-                <h3>Você ainda não possui reservas!</h3>
+                <h3>Você ainda não possui empréstimos!</h3>
                 <p>Que tal encontrar um livro para ler?</p>
 
                 <a href="../livros/listar.php" class="button button-primary">
